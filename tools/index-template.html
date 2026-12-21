@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2B2118">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Perpustakaan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Perpustakaan Pribadi</title>
+<style>
+:root{--bg:#f6f1e7;--sf:#fffdf8;--tx:#2b2118;--mu:#7a6a58;--bd:#e6dccb;--ac:#b7791f}
+@media(prefers-color-scheme:dark){:root{--bg:#17130f;--sf:#221c16;--tx:#efe6d8;--mu:#a8987f;--bd:#3a3026}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+header{padding:calc(28px + env(safe-area-inset-top)) 20px 18px;max-width:760px;margin:0 auto}
+header h1{font-family:Georgia,'Times New Roman',serif;font-size:28px;letter-spacing:-.01em}
+header p{color:var(--mu);font-size:14px;margin-top:4px}
+main{max-width:760px;margin:0 auto;padding:0 16px 40px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.book{display:flex;gap:14px;align-items:stretch;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px;text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.book:active{transform:scale(.99)}
+.spine{width:58px;min-height:78px;border-radius:6px 10px 10px 6px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:28px;font-family:Georgia,serif;font-weight:700;color:#fff;flex-shrink:0;box-shadow:inset 6px 0 0 rgba(0,0,0,.18)}
+.meta{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.meta b{font-size:16px;line-height:1.3}
+.meta small{color:var(--mu);font-size:13px;margin-top:3px}
+.meta .last{font-size:12.5px;color:var(--ac);font-weight:600;margin-top:5px}
+.meta .last:empty{display:none}
+.empty{background:var(--sf);border:1px dashed var(--bd);border-radius:14px;padding:22px;color:var(--mu);line-height:1.6;text-align:center}
+#install{display:none;align-items:center;gap:12px;background:var(--sf);border:1.5px solid var(--ac);border-radius:14px;padding:12px 14px;margin:0 0 16px}
+#install.show{display:flex}
+#install img{width:44px;height:44px;border-radius:10px}
+#install div{flex:1;font-size:13px;line-height:1.45;color:var(--mu)}
+#install div b{display:block;color:var(--tx);font-size:14px}
+#install button,.help button{font:inherit;font-weight:700;border:0;border-radius:10px;background:var(--ac);color:#fff;padding:9px 14px;cursor:pointer}
+.help{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9;align-items:flex-end;justify-content:center}
+.help.show{display:flex}
+.help>div{background:var(--sf);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));line-height:1.6;font-size:14.5px}
+.help h3{font-family:Georgia,serif;margin-bottom:8px}
+.help ol{margin:0 0 16px 20px}
+.help button{width:100%}
+footer{text-align:center;color:var(--mu);font-size:12px;padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header><h1>Perpustakaan Pribadi</h1><p>{{COUNT}} buku · ketuk untuk mulai membaca</p></header>
+<main>
+  <div id="install"><img src="icons/icon-192.png" alt=""><div><b>Pasang di layar HP</b>Sekali ketuk langsung terbuka, bisa dibaca tanpa internet.</div><button id="inBtn">Pasang</button></div>
+  <section class="shelf">{{BOOKS}}
+  </section>
+</main>
+<footer>Halaman yang pernah dibuka tetap bisa dibaca saat offline.</footer>
+<div class="help" id="help"><div>
+  <h3>Pasang di layar HP</h3>
+  <ol id="hIos"><li>Buka halaman ini di <b>Safari</b>.</li><li>Ketuk <b>⋯</b> lalu <b>Bagikan</b> (pada iOS lama, langsung tombol Bagikan ⬆ di bawah layar).</li><li>Gulir ke bawah, pilih <b>Tambahkan ke Layar Utama</b>, lalu <b>Tambah</b>.</li></ol>
+  <ol id="hAnd"><li>Buka halaman ini di <b>Google Chrome</b>.</li><li>Ketuk menu <b>⋮</b> di kanan atas.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li></ol>
+  <button onclick="this.closest('.help').classList.remove('show')">Mengerti</button>
+</div></div>
+<script>
+document.querySelectorAll('.last').forEach(function(el){
+  try{var s=JSON.parse(localStorage.getItem(el.dataset.k)||'{}');if(s.last>0||s.y>400)el.textContent='▶ Lanjut baca bagian ke-'+((s.last||0)+1);}catch(e){}
+});
+(function(){
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var card=document.getElementById('install'),help=document.getElementById('help'),d=null;
+  if(ios||/android/i.test(navigator.userAgent))card.classList.add('show');
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();d=e;card.classList.add('show');});
+  addEventListener('appinstalled',function(){card.classList.remove('show');});
+  document.getElementById('inBtn').onclick=function(){
+    if(d){d.prompt();d=null;return;}
+    document.getElementById('hIos').style.display=ios?'block':'none';
+    document.getElementById('hAnd').style.display=ios?'none':'block';
+    help.classList.add('show');
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "perpustakaan-pribadi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Perpustakaan Pribadi: buku dari file Word yang nyaman dibaca di HP",
+  "scripts": {
+    "build": "node tools/build.js"
+  },
+  "devDependencies": {
+    "cheerio": "^1.2.0",
+    "mammoth": "^1.13.1"
+  }
+}

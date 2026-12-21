@@ -1,0 +1,16 @@
+{
+  "name": "Perpustakaan Pribadi",
+  "short_name": "Perpustakaan",
+  "description": "Koleksi buku pribadi yang nyaman dibaca di HP, juga tanpa internet.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2B2118",
+  "theme_color": "#2B2118",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
