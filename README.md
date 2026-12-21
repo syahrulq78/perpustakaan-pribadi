@@ -1,6 +1,6 @@
 # Perpustakaan Pribadi
 
-Buku dari file Word (.docx) yang tampil seperti website, nyaman dibaca di HP, bisa dipasang sebagai ikon di layar HP, dan tetap bisa dibaca tanpa internet.
+Buku, artikel, ceramah, dan khotbah dari file Word (.docx) yang tampil seperti website, nyaman dibaca di HP, bisa dipasang sebagai ikon di layar HP, dan tetap bisa dibaca tanpa internet.
 
 ## Menambah buku
 
@@ -38,6 +38,21 @@ Taruh file `info.json` di folder buku bila ingin mengubah judul, warna, atau jud
 ```
 
 Tanpa `info.json`, judul buku diambil dari nama folder dan judul bagian dari nama file.
+
+## Menambah artikel, ceramah, dan khotbah
+
+Taruh di folder **`artikel/`**. Satu folder = satu kumpulan, satu file Word = satu artikel.
+
+| Yang di-upload | Hasilnya |
+|---|---|
+| `artikel/Khotbah Jumat/Bahaya Lisan.docx`, `Menjaga Amanah.docx`, … | Kumpulan "Khotbah Jumat", judul tiap khotbah dari nama file |
+| `artikel/Ceramah Tarawih/Ramadan 1446 H/Malam 1 ….docx` | Kumpulan "Ceramah Tarawih", dikelompokkan per tahun |
+
+Alamat upload langsung:
+- Khotbah Jumat: `https://github.com/syahrulq78/perpustakaan-pribadi/upload/main/artikel/Khotbah%20Jumat`
+- Ceramah Tarawih: `https://github.com/syahrulq78/perpustakaan-pribadi/upload/main/artikel/Ceramah%20Tarawih`
+
+Jenis baru (kultum, kajian, dll.) cukup dibuat folder baru di `artikel/`, tanpa mengubah kode. Label "Khotbah"/"Ceramah"/"Artikel" dipilih otomatis dari nama folder, bisa diganti lewat `"label"` di `info.json`.
 
 ## Cara kerja
 

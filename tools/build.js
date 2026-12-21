@@ -1,8 +1,10 @@
-// Menyusun Perpustakaan Pribadi dari file Word di folder buku/.
+// Menyusun Perpustakaan Pribadi dari file Word.
 //
 //   buku/<nama-buku>/*.docx                    → satu buku, tiap file satu bagian
 //   buku/<nama-buku>/<nama-tema>/*.docx        → buku dengan bagian dikelompokkan per tema
-//   buku/<nama-buku>/info.json   (opsional)    → judul, warna, judul bagian, file yang dilewati
+//   artikel/<nama-kumpulan>/*.docx             → kumpulan artikel (Ceramah Tarawih, Khotbah Jumat, ...),
+//                                                tiap file satu artikel; subfolder = kelompok (mis. tahun)
+//   <folder>/info.json           (opsional)    → judul, warna, judul bagian, file yang dilewati
 //
 // Hasilnya ditulis ke folder dist/ (tidak perlu disimpan di repo).
 // Jalankan:  npm install  lalu  npm run build
@@ -12,7 +14,11 @@ const mammoth = require('mammoth');
 const cheerio = require('cheerio');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = path.join(ROOT, 'buku');
+// Rak yang tampil di halaman depan, berurutan.
+const SHELVES = [
+  { dir: 'buku', name: 'Buku', unit: 'buku', kind: 'buku' },
+  { dir: 'artikel', name: 'Artikel, Ceramah & Khotbah', unit: 'kumpulan', kind: 'artikel' },
+];
 const OUT = path.join(ROOT, 'dist');
 const COLORS = ['#0F6E56', '#1B3A6B', '#7C3AED', '#B45309', '#0369A1', '#BE185D', '#4D7C0F', '#9F1239'];
 
@@ -93,12 +99,20 @@ function listDocx(dir) {
   return fs.readdirSync(dir).filter(f => /\.docx$/i.test(f) && !f.startsWith('~$')).sort(byNum);
 }
 
-async function buildBook(folder, idx) {
-  const dir = path.join(SRC, folder);
+// label bawaan kumpulan artikel menurut nama foldernya
+function defaultLabel(folder, kind) {
+  if (kind !== 'artikel') return 'Bagian';
+  if (/kh[ou]t?bah/i.test(folder)) return 'Khotbah';
+  if (/ceramah|kultum|tausiyah/i.test(folder)) return 'Ceramah';
+  return 'Artikel';
+}
+
+async function buildBook(shelf, folder, idx) {
+  const dir = path.join(ROOT, shelf.dir, folder);
   const info = readInfo(dir);
   const skip = new Set(info.lewati || []);
   const titles = info.judulBagian || {};
-  const label = info.label || 'Bagian';
+  const label = info.label || defaultLabel(folder, shelf.kind);
 
   // kumpulkan file: langsung di folder buku, lalu per subfolder (tema)
   const entries = listDocx(dir).map(f => ({ rel: f, group: '' }));
@@ -125,14 +139,16 @@ async function buildBook(folder, idx) {
     seen.set(raw, e.rel);
     const html = tidy((await mammoth.convertToHtml({ path: file })).value);
     counter[e.group] = (counter[e.group] || 0) + 1;
-    const n = firstNum(path.basename(e.rel));
+    // buku: nomor diambil dari nama file (Pertemuan 3); artikel: nomor urut saja,
+    // karena angka di judul artikel biasanya tahun atau tanggal
+    const n = shelf.kind === 'buku' ? firstNum(path.basename(e.rel)) : Infinity;
     const num = Number.isFinite(n) ? String(n) : String(counter[e.group]);
     chapters.push({
       n: num,
       t: titles[e.rel] || titles[path.basename(e.rel)] || prettyName(path.basename(e.rel)),
       s: label + ' ' + num,
       g: e.group,
-      f: 'buku/' + folder + '/' + e.rel,
+      f: shelf.dir + '/' + folder + '/' + e.rel,
       h: html,
     });
   }
@@ -140,9 +156,11 @@ async function buildBook(folder, idx) {
 
   const book = {
     folder,
-    slug: slug(folder),
+    slug: (shelf.kind === 'buku' ? '' : shelf.dir + '-') + slug(folder),
+    shelf: shelf.dir,
+    label,
     title: info.judul || prettyName(folder),
-    subtitle: info.subjudul || `${chapters.length} bagian`,
+    subtitle: info.subjudul || `${chapters.length} ${label.toLowerCase()}`,
     color: info.warna || COLORS[idx % COLORS.length],
     icon: info.ikon || (prettyName(info.judul || folder).match(/\p{L}/u) || ['📖'])[0].toUpperCase(),
     count: chapters.length,
@@ -173,21 +191,28 @@ function copyDir(from, to) {
 (async () => {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
-  const folders = fs.existsSync(SRC)
-    ? fs.readdirSync(SRC, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort((a, b) => a.localeCompare(b, 'id'))
-    : [];
   const books = [];
-  for (const [i, f] of folders.entries()) { const b = await buildBook(f, i); if (b) books.push(b); }
-
-  const cards = books.map(b => `
+  let sections = '';
+  for (const shelf of SHELVES) {
+    const src = path.join(ROOT, shelf.dir);
+    const folders = fs.existsSync(src)
+      ? fs.readdirSync(src, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort((a, b) => a.localeCompare(b, 'id'))
+      : [];
+    const list = [];
+    for (const f of folders) { const b = await buildBook(shelf, f, books.length); if (b) { books.push(b); list.push(b); } }
+    if (!list.length) continue;
+    const cards = list.map(b => `
       <a class="book" href="${b.slug}.html" style="--c:${b.color}">
-        <div class="spine"><span>${esc(b.icon)}</span></div>
-        <div class="meta"><b>${esc(b.title)}</b><small>${b.count} bagian${b.groups.length ? ' · ' + b.groups.length + ' tema' : ''}</small>
-        <span class="last" data-k="pp-${b.slug}"></span></div>
+        <div class="spine${shelf.kind === 'artikel' ? ' art' : ''}"><span>${esc(b.icon)}</span></div>
+        <div class="meta"><b>${esc(b.title)}</b><small>${b.count} ${esc(b.label.toLowerCase())}${b.groups.length ? ' · ' + b.groups.length + ' kelompok' : ''}</small>
+        <span class="last" data-k="pp-${b.slug}" data-l="${esc(b.label.toLowerCase())}"></span></div>
       </a>`).join('');
+    sections += `\n  <h2 class="sh">${esc(shelf.name)}</h2>\n  <section class="shelf">${cards}\n  </section>`;
+  }
+  const summary = SHELVES.map(sh => { const n = books.filter(b => b.shelf === sh.dir).length; return n ? `${n} ${sh.unit}` : ''; }).filter(Boolean).join(' · ') || 'Belum ada isi';
   const idx = fs.readFileSync(path.join(__dirname, 'index-template.html'), 'utf8')
-    .replace('{{BOOKS}}', () => cards || '<p class="empty">Belum ada buku. Upload folder berisi file Word ke <code>buku/</code> di GitHub.</p>')
-    .replace('{{COUNT}}', String(books.length));
+    .replace('{{SHELVES}}', () => sections || '<p class="empty">Belum ada bacaan. Upload folder berisi file Word ke <code>buku/</code> atau <code>artikel/</code> di GitHub.</p>')
+    .replace('{{SUMMARY}}', summary);
   fs.writeFileSync(path.join(OUT, 'index.html'), idx, 'utf8');
 
   const sw = fs.readFileSync(path.join(__dirname, 'sw-template.js'), 'utf8')
@@ -197,6 +222,6 @@ function copyDir(from, to) {
 
   for (const f of ['manifest.webmanifest']) fs.copyFileSync(path.join(ROOT, f), path.join(OUT, f));
   copyDir(path.join(ROOT, 'icons'), path.join(OUT, 'icons'));
-  if (fs.existsSync(SRC)) copyDir(SRC, path.join(OUT, 'buku'));
-  console.log(`\nSelesai: ${books.length} buku di dist/`);
+  for (const sh of SHELVES) { const src = path.join(ROOT, sh.dir); if (fs.existsSync(src)) copyDir(src, path.join(OUT, sh.dir)); }
+  console.log(`\nSelesai: ${summary}`);
 })().catch(e => { console.error(e); process.exit(1); });
