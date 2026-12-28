@@ -17,6 +17,7 @@ Alamat upload langsung ke sebuah folder buku:
 |---|---|
 | `buku/Nama Buku/Pertemuan 1.docx`, `Pertemuan 2.docx`, … | Satu buku, bagian diurutkan menurut angka di nama file |
 | `buku/Nama Buku/1 Tema Pertama/…docx`, `buku/Nama Buku/2 Tema Kedua/…docx` | Daftar isi dikelompokkan per tema; angka di depan nama folder hanya untuk urutan |
+| Satu file Word berisi satu buku utuh (bab memakai gaya **Heading 1**) | Otomatis dipecah per bab; paragraf "Bagian I: …" menjadi kelompok; sampul (gambar pertama) tampil di rak |
 | File yang isinya sama persis | Otomatis dilewati, hanya satu yang tampil |
 
 ### Pengaturan tambahan (opsional): `info.json`
